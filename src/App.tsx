@@ -85,8 +85,7 @@ const [allPlantLogs, setAllPlantLogs] = useState<any[]>([]);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePlants, setMeasurePlants] = useState<Plant[]>([]);
 
-  const backgroundImage =
-    "https://mhtacyaqhztbgtyikpnc.supabase.co/storage/v1/object/public/garden-images/terrain%202.png";
+  const backgroundImage = "";
 
   const PIXELS_PER_METER = 14.72;
   const scaleBarMeters = 10;
@@ -1821,6 +1820,7 @@ function App() {
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);setReady(true)}});
     return ()=>{active=false;subscription.unsubscribe()};
   },[]);
+  if(!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY)return <main className="jv-auth"><p>MON CARNET BOTANIQUE</p><h1>JardiVue</h1><p>La connexion privée est en cours de configuration. Aucune donnée personnelle n’est disponible sur cette version.</p></main>;
   if(!ready)return <main className="jv-auth" role="status">Chargement de JardiVue…</main>;
   if(session)return <Garden key={session.user.id}/>;
   return <main className="jv-auth"><p>MON CARNET BOTANIQUE</p><h1>JardiVue</h1><p>Ton jardin, au fil des saisons.</p><form onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage("");try{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)setMessage("Connexion impossible. Vérifie tes identifiants.");}catch{setMessage("Connexion indisponible.");}finally{setBusy(false)}}}><label>Adresse e-mail<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Mot de passe<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>{busy?"Connexion…":"Accéder à mon jardin"}</button><p role="status">{message}</p></form></main>;
