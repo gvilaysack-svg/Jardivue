@@ -33,7 +33,7 @@ type Zone = {
   color: string;
 };
 
-function App() {
+function Garden() {
   const [plants, setPlants] = useState<Plant[]>([]);
   const [plantLibrary, setPlantLibrary] = useState<any[]>([]);
 const [selectedLibraryPlant, setSelectedLibraryPlant] = useState("");
@@ -321,7 +321,7 @@ async function addPlantFromLibrary() {
     });
   }
 
-  function handleMouseDown(event: React.MouseEvent<HTMLDivElement>) {
+  function handleMouseDown(event: React.PointerEvent<HTMLDivElement>) {
     if (!panMode) return;
 
     setIsPanning(true);
@@ -664,7 +664,7 @@ function includesSelectedMonthForCalendar(monthsText: string, month: string) {
     .includes(month.toLowerCase());
 }
 return (
-  <div
+  <div className="jv-shell"
     style={{
       minHeight: "100vh",
       display: "grid",
@@ -690,21 +690,8 @@ return (
       </div>
 
       <nav style={{ display: "grid", gap: 12 }}>
-       <div
-  style={{
-    padding: 14,
-    borderRadius: 14,
-    background: "rgba(255,255,255,0.12)",
-    fontWeight: "bold",
-  }}
->
-  🏠 Tableau de bord
-</div>
-
-<div style={{ padding: 14 }}>🗺️ Carte</div>
-<div style={{ padding: 14 }}>📅 Travaux</div>
-<div style={{ padding: 14 }}>🌱 Plantes</div>
-<div style={{ padding: 14 }}>📷 Journal</div>
+{[["Accueil","accueil"],["Travaux","travaux"],["Plantes","plantes"],["Carte","carte"],["Journal","journal"]].map(([label,id])=><button key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:"smooth"})}>{label}</button>)}
+<button onClick={()=>void supabase.auth.signOut()}>Déconnexion</button>
       </nav>
       <div
   style={{
@@ -750,7 +737,7 @@ return (
 </div>
     </aside>
 
-    <main style={{ padding: 24 }}>
+    <main id="accueil" className="jv-section" style={{ padding: 24 }}>
   
     <div
   style={{
@@ -869,11 +856,11 @@ return (
 
   
 
-  <h2 style={{ marginTop: 0 }}>
+  <h2 id="travaux" className="jv-section" style={{ marginTop: 0 }}>
     📅 Calendrier annuel des travaux
   </h2>
 
-  <div
+  <div className="jv-calendar"
     style={{
       display: "grid",
       gridTemplateColumns: "repeat(3, 1fr)",
@@ -985,7 +972,7 @@ onMouseLeave={(e) => {
     ))}
   </div>
 </div>
-      <div style={{ marginBottom: 16 }}>
+      <div id="plantes" className="jv-section" style={{ marginBottom: 16 }}>
         <select
   value={selectedLibraryPlant}
   onChange={(e) => setSelectedLibraryPlant(e.target.value)}
@@ -1295,7 +1282,7 @@ onMouseLeave={(e) => {
         </div>
       )}
 
-      <div
+      <div id="carte" className="garden-layout jv-section"
   style={{
     display: "grid",
     gridTemplateColumns: "minmax(0,1fr) 400px",
@@ -1303,12 +1290,13 @@ onMouseLeave={(e) => {
     alignItems: "start",
   }}
 >
-        <div
+        <div className="garden-map"
           onWheel={handleWheel}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
+          onPointerDown={handleMouseDown}
+          onPointerMove={handleMouseMove}
+          onPointerUp={handleMouseUp}
+          onPointerCancel={handleMouseUp}
+          onPointerLeave={handleMouseUp}
           style={{
            width: "100%",
             height: 900,
@@ -1441,7 +1429,7 @@ if (lastLog) {
                   )}
 
                   <div
-                    onMouseDown={(event) => {
+                    onPointerDown={(event) => {
                       event.stopPropagation();
                       if (panMode) return;
 
@@ -1500,7 +1488,7 @@ if (lastLog) {
           </div>
         </div>
 
-        <div
+        <div id="journal" className="garden-detail jv-section"
           style={{
             width: 380,
 minHeight: 500,
@@ -1821,4 +1809,20 @@ top: 24,
   );
 }
 
+function App() {
+  const [session, setSession] = useState<import("@supabase/supabase-js").Session | null>(null);
+  const [ready,setReady]=useState(false);
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);setReady(true)}});
+    return ()=>{active=false;subscription.unsubscribe()};
+  },[]);
+  if(!ready)return <main className="jv-auth" role="status">Chargement de JardiVue…</main>;
+  if(session)return <Garden key={session.user.id}/>;
+  return <main className="jv-auth"><p>MON CARNET BOTANIQUE</p><h1>JardiVue</h1><p>Ton jardin, au fil des saisons.</p><form onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage("");try{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)setMessage("Connexion impossible. Vérifie tes identifiants.");}catch{setMessage("Connexion indisponible.");}finally{setBusy(false)}}}><label>Adresse e-mail<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Mot de passe<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>{busy?"Connexion…":"Accéder à mon jardin"}</button><p role="status">{message}</p></form></main>;
+}
 export default App;
